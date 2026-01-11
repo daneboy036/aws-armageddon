@@ -29,7 +29,7 @@ The instance role exists to give the EC2 instance access to AWS resources that i
 
 ## Verification
 
-```
+```bash
 aws ssm get-parameters \
   --names /lab/db/endpoint /lab/db/port /lab/db/name \
   --with-decryption
@@ -37,7 +37,7 @@ aws ssm get-parameters \
 
 ![SSM Get Parameters](ssm-get-parameters.png)
 
-```
+```bash
   aws secretsmanager get-secret-value \
   --secret-id armageddon-lab1/rds/mysql
 ```
@@ -49,14 +49,15 @@ aws ssm get-parameters \
 `aws secretsmanager get-secret-value --secret-id armageddon-lab1/rds/mysql`
 ![Verify Get Secret Value from Instance](get-secret-value-from-instance.png)
 
-```aws logs describe-log-groups \
+```bash
+aws logs describe-log-groups \
   --log-group-name-prefix /aws/ec2
 ```
 
 ![Describe Log Groups](log-groups.png)
 --> Log group name: /aws/ec2/armageddon-lab1-ec2-log-group
 
-```
+```bash
 aws logs filter-log-events \
   --log-group-name /aws/ec2/armageddon-lab1-ec2-log-group \
   --filter-pattern "ERROR"
@@ -64,7 +65,7 @@ aws logs filter-log-events \
 
 ![Errors in Logs](log-errors.png)
 
-```
+```bash
 aws cloudwatch describe-alarms \
   --alarm-name-prefix armageddon-lab1-db-connection
 ```
@@ -107,3 +108,84 @@ E) What would you automate next?
 1. Password rotation
 2. Reverting any rotations if the alarm triggers
    </span>
+
+# Lab 1C - Bonus A
+
+```bash
+aws ec2 describe-instances \
+--instance-ids i-0f4e21b1e832fb805 \
+--query "Reservations[].INstances[].PUblicIpAddress"
+
+[]
+```
+
+```bash
+aws ec2 describe-vpc-endpoints \
+  --filters "Name=vpc-id,Values=vpc-0449d3929141e0992" \
+  --query "VpcEndpoints[].ServiceName"
+
+[
+    "com.amazonaws.us-east-1.logs",
+    "com.amazonaws.us-east-1.ssm",
+    "com.amazonaws.us-east-1.secretsmanager",
+    "com.amazonaws.us-east-1.monitoring",
+    "com.amazonaws.us-east-1.ssmmessages",
+    "com.amazonaws.us-east-1.ec2messages",
+    "com.amazonaws.us-east-1.kms"
+]
+```
+
+```bash
+# provides info on managed nodes
+aws ssm describe-instance-information \
+  --query "InstanceInformationList[].InstanceId"
+
+[
+    "i-0f4e21b1e832fb805"
+]
+```
+
+```bash
+# from instance
+
+[ssm-user@ip-10-32-11-238 bin]$ aws ssm get-parameter --name "/lab/db/endpoint"
+{
+    "Parameter": {
+        "Name": "/lab/db/endpoint",
+        "Type": "String",
+        "Value": "armageddon-lab1-rds-instance.cc3gmim4e8mb.us-east-1.rds.amazonaws.com",
+        "Version": 1,
+        "LastModifiedDate": "2026-01-11T00:29:09.552000+00:00",
+        "ARN": "arn:aws:ssm:us-east-1:264799070891:parameter/lab/db/endpoint",
+        "DataType": "text"
+    }
+}
+
+[ssm-user@ip-10-32-11-238 bin]$ aws secretsmanager get-secret-value --secret-id armageddon-lab1/rds/mysql
+{
+    "ARN": "arn:aws:secretsmanager:us-east-1:264799070891:secret:armageddon-lab1/rds/mysql-M3stBD",
+    "Name": "armageddon-lab1/rds/mysql",
+    "VersionId": "terraform-20260111002909380400000006",
+    "SecretString": "{\"dbname\":\"labdb\",\"engine\":\"mysql\",\"host\":\"armageddon-lab1-rds-instance.cc3gmim4e8mb.us-east-1.rds.amazonaws.com\",\"password\":\"<redacted>\",\"port\":3306,\"username\":\"admin\"}",
+    "VersionStages": [
+        "AWSCURRENT"
+    ],
+    "CreatedDate": "2026-01-11T00:29:09.581000+00:00"
+}
+
+[ssm-user@ip-10-32-11-238 bin]$ aws logs describe-log-streams --log-group-name /aws/ec2/armageddon-lab1-ec2-log-group
+{
+    "logStreams": [
+        {
+            "logStreamName": "i-0f4e21b1e832fb805",
+            "creationTime": 1768093570844,
+            "firstEventTimestamp": 1768093565770,
+            "lastEventTimestamp": 1768093565770,
+            "lastIngestionTime": 1768093571046,
+            "uploadSequenceToken": "49039859657907917269136458796356960238174614901495219764",
+            "arn": "arn:aws:logs:us-east-1:264799070891:log-group:/aws/ec2/armageddon-lab1-ec2-log-group:log-stream:i-0f4e21b1e832fb805",
+            "storedBytes": 0
+        }
+    ]
+}
+```

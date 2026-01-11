@@ -1,11 +1,20 @@
-output "web_instance_public_ip" {
-  value = aws_instance.lab_1_ec2_instance.public_ip
+# Bonus A
+output "chewbacca_vpce_ssm_id" {
+  value = aws_vpc_endpoint.chewbacca_vpce_ssm01.id
 }
 
-output "web_instance_public_domain" {
-  value = "http://${aws_instance.lab_1_ec2_instance.public_dns}"
+output "chewbacca_vpce_logs_id" {
+  value = aws_vpc_endpoint.chewbacca_vpce_logs01.id
 }
 
-output "web_instance_public_url_with_ip" {
-  value = "http://${aws_instance.lab_1_ec2_instance.public_ip}"
+output "chewbacca_vpce_secrets_id" {
+  value = aws_vpc_endpoint.chewbacca_vpce_secrets01.id
+}
+
+output "chewbacca_vpce_s3_id" {
+  value = aws_vpc_endpoint.chewbacca_vpce_s3_gw01.id
+}
+
+output "chewbacca_private_ec2_instance_id_bonus" {
+  value = aws_instance.chewbacca_ec201_private_bonus.id
 }

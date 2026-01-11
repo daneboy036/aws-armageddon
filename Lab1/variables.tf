@@ -42,7 +42,10 @@ variable "db_password" {
   type = string
 }
 
-
 variable "sns_email_endpoint" {
   type = string
+}
+
+variable "vpc_endpoint_services" {
+  type = list(string)
 }

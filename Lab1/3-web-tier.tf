@@ -40,6 +40,30 @@ resource "aws_iam_role_policy_attachment" "lab_1_ec2_cw_attachment" {
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
 }
 
+# with this I believe you'd remove the CloudWatchAgentServerPolicy attachment but you'd also need to add permission to write the custom metric
+# resource "aws_iam_policy" "chewbacca_leastpriv_cwlogs01" {
+#   name        = "${local.chewbacca_prefix}-lp-cwlogs01"
+#   description = "Least-privilege CloudWatch Logs write for the app log group"
+
+#   policy = jsonencode({
+#     Version = "2012-10-17"
+#     Statement = [
+#       {
+#         Sid    = "WriteLogs"
+#         Effect = "Allow"
+#         Action = [
+#           "logs:CreateLogStream",
+#           "logs:PutLogEvents",
+#           "logs:DescribeLogStreams"
+#         ]
+#         Resource = [
+#           "${aws_cloudwatch_log_group.chewbacca_log_group01.arn}:*"
+#         ]
+#       }
+#     ]
+#   })
+# }
+
 resource "aws_iam_role_policy" "lab_1_ec2_secret_policy" {
   name = "${local.name_tag}-ec2-secret-policy"
   role = aws_iam_role.lab_1_ec2_role.id
@@ -51,9 +75,18 @@ resource "aws_iam_role_policy" "lab_1_ec2_secret_policy" {
         Effect = "Allow"
         Action = [
           "secretsmanager:GetSecretValue", # get encrypted secret value
-          #"secretsmanager:DescribeSecret" # get secret metadata lik arn, version ids, rotation schedule...
+          "secretsmanager:DescribeSecret"  # get secret metadata lik arn, version ids, rotation schedule...
         ]
         Resource = "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${local.db_secret_name}"
+      },
+      {
+        Effect : "Allow",
+        Action : [
+          "ssm:GetParameter",
+          "ssm:GetParameters",
+          "ssm:GetParametersByPath"
+        ],
+        Resource : "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/lab/db/*"
       }
     ]
   })
@@ -83,7 +116,7 @@ resource "aws_cloudwatch_log_group" "lab_1_ec2_log_group" {
 resource "aws_instance" "lab_1_ec2_instance" {
   ami                    = var.ami_id
   instance_type          = var.instance_type
-  subnet_id              = module.vpc.public_subnet_ids[0]
+  subnet_id              = module.vpc.private_subnet_ids[0]
   vpc_security_group_ids = [aws_security_group.lab_1_web_sg.id]
   iam_instance_profile   = aws_iam_instance_profile.lab_1_ec2_instance_profile.name
 
